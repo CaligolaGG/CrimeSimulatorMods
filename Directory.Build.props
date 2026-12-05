@@ -89,6 +89,27 @@
       <HintPath>$(CsManagedDir)\Fusion.Common.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Fusion.Sockets">
+      <HintPath>$(CsManagedDir)\Fusion.Sockets.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(CsManagedDir)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(CsManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- Rewired: player input (FPP_Player.rewiredPlayer) -->
+    <Reference Include="Rewired_Core">
+      <HintPath>$(CsManagedDir)\Rewired_Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>$(CsManagedDir)\UnityEngine.AudioModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <!-- SensorToolkit: TriggerSensor/RaySensor used by interaction, truck storage, ... -->
     <Reference Include="Micosmo.SensorToolkit">
       <HintPath>$(CsManagedDir)\Micosmo.SensorToolkit.dll</HintPath>

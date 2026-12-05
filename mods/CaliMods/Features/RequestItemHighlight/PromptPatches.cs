@@ -1,4 +1,5 @@
 using HarmonyLib;
+using CaliMods.Core;
 using I2.Loc;
 
 namespace CaliMods.Features.RequestItemHighlight;
@@ -24,7 +25,10 @@ internal static class PromptPatches
     private static void AfterInteractSensorDetected() => _detectingPlayer = null;
 
     [HarmonyPrefix, HarmonyPatch(typeof(InteractUI), nameof(InteractUI.SpawnPrompt))]
-    private static void BeforeSpawnPrompt(ref string text)
+    private static void BeforeSpawnPrompt(ref string text) =>
+        PatchGuard.Run("Owned count (pickup prompt)", ref text, AppendOwnedCount);
+
+    private static void AppendOwnedCount(ref string text)
     {
         var player = _detectingPlayer;
         if (player == null || player.currentDetected == null || string.IsNullOrEmpty(text))
@@ -40,6 +44,17 @@ internal static class PromptPatches
         if (!text.StartsWith(pickUpPrefix))
             return;
 
-        text += $" (owned:{RequestTracker.OwnedCount(pickup.assignedItem)})";
+        int owned = RequestTracker.OwnedCountIncluding(pickup);
+        text += $" (owned:{owned})";
+
+        // Diagnostic: say which copies the damage limit left out and how damaged they are.
+        var excluded = RequestTracker.ExcludedDamages(pickup.assignedItem);
+        if (excluded.Count > 0)
+        {
+            RequestTracker.TryGetDamage(pickup, out float lookedAtDamage);
+            Plugin.Log.LogInfo($"Owned count '{pickup.assignedItem.itemName}': {owned} (incl. the looked-at copy, damage {lookedAtDamage:0.##}%); " +
+                               $"{excluded.Count} copies over the {RequestItemHighlightFeature.MaxDamage.Value:0}% damage limit: " +
+                               string.Join(", ", System.Linq.Enumerable.Select(excluded, d => d.ToString("0.##") + "%")));
+        }
     }
 }

@@ -17,7 +17,7 @@ internal enum RequestStatus
 /// Reads the item requests from the computer (<c>Computer.Instance.requests.allRequests</c>) and counts
 /// owned items the same way the game's request page does (<c>ItemRequestUI.Refresh</c>): local inventory
 /// + items inside the truck (<c>WorldManager.truckItemsSaver.sensor</c>), plus every item lying around
-/// when in the hideout. Damaged copies don't count (damage above <c>MaxDamage</c>, default 0). Results are cached for a short time; only queried while looking at an item.
+/// when in the hideout. Copies count only if their damage (rounded to a whole %) is at most <c>MaxDamage</c> % (default 100 = all; 0 = undamaged only). Results are cached for a short time; only queried while looking at an item.
 /// </summary>
 internal static class RequestTracker
 {
@@ -29,6 +29,9 @@ internal static class RequestTracker
     private static readonly HashSet<Item> InCompletedRequests = new();
     private static readonly Dictionary<Item, int> Owned = new();
     private static readonly HashSet<Pickupable> Seen = new();
+    private static readonly HashSet<Pickupable> Counted = new();
+    /// <summary>Damage % of copies left out by the damage limit, per item (for the diagnostic log).</summary>
+    private static readonly Dictionary<Item, List<float>> Excluded = new();
 
     internal static RequestStatus GetStatus(Item item)
     {
@@ -51,6 +54,26 @@ internal static class RequestTracker
             return 0;
         RefreshIfStale();
         return Owned.TryGetValue(item, out int n) ? n : 0;
+    }
+
+    /// <summary>
+    /// Owned count shown in the pickup prompt: like <see cref="OwnedCount(Item)"/>, plus the looked-at copy
+    /// itself when it wasn't already counted (lying outside the truck/hideout, or over the damage limit),
+    /// so the minimum is 1.
+    /// </summary>
+    internal static int OwnedCountIncluding(Pickupable lookedAt)
+    {
+        if (lookedAt == null || lookedAt.assignedItem == null)
+            return 0;
+        int n = OwnedCount(lookedAt.assignedItem);
+        return Counted.Contains(lookedAt) ? n : n + 1;
+    }
+
+    /// <summary>Damage % of the copies of <paramref name="item"/> the damage limit left out (empty if none).</summary>
+    internal static IReadOnlyList<float> ExcludedDamages(Item item)
+    {
+        RefreshIfStale();
+        return item != null && Excluded.TryGetValue(item, out var list) ? list : System.Array.Empty<float>();
     }
 
     /// <summary>Forces a refresh on the next query (e.g. right after a pickup changed the inventory).</summary>
@@ -119,6 +142,8 @@ internal static class RequestTracker
     {
         Owned.Clear();
         Seen.Clear();
+        Counted.Clear();
+        Excluded.Clear();
 
         var wm = WorldManager.Instance;
         if (wm == null)
@@ -146,14 +171,23 @@ internal static class RequestTracker
                 }
                 int intact = 0;
                 foreach (float d in damages)
+                {
                     if (IsIntact(d))
                         intact++;
+                    else
+                        Exclude(slot.assignedItem, d);
+                }
                 if (intact > 0)
                     Add(slot.assignedItem, intact);
             }
             // Big items (hasToBeCarried) are held in the hands, not in a slot.
-            if (carried != null && !carriedIsInSlot && IsIntact(weapons.carriedItemDamage))
-                Add(carried, 1);
+            if (carried != null && !carriedIsInSlot)
+            {
+                if (IsIntact(weapons.carriedItemDamage))
+                    Add(carried, 1);
+                else
+                    Exclude(carried, weapons.carriedItemDamage);
+            }
         }
 
         var truck = wm.truckItemsSaver;
@@ -178,12 +212,54 @@ internal static class RequestTracker
         var p = go.GetComponent<Pickupable>();
         if (p == null || p.assignedItem == null || p.assignedItem.isMoney || !Seen.Add(p))
             return;
-        if (IsIntact(p.currentDamage))
+        // Not spawned (yet / anymore, e.g. mid-pickup on a client): skip it, it can't be read.
+        if (!TryGetDamage(p, out float damage))
+            return;
+        if (IsIntact(damage))
+        {
+            Counted.Add(p);
             Add(p.assignedItem, 1);
+        }
+        else
+        {
+            Exclude(p.assignedItem, damage);
+        }
     }
 
-    /// <summary>Damaged copies (damage % above the MaxDamage setting, default 0) aren't counted as owned.</summary>
-    private static bool IsIntact(float damage) => damage <= RequestItemHighlightFeature.MaxDamage.Value + 0.001f;
+    /// <summary>
+    /// <c>Pickupable.currentDamage</c> is a Fusion [Networked] property: it throws unless the object is spawned.
+    /// On clients, items being picked up / moved / despawned can be in the scene (and in sensors) without
+    /// being spawned, so always read it through here.
+    /// </summary>
+    internal static bool TryGetDamage(Pickupable p, out float damage)
+    {
+        damage = 0f;
+        try
+        {
+            if (p == null || p.Object == null || !p.Object.IsValid)
+                return false;
+            damage = p.currentDamage;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void Exclude(Item item, float damage)
+    {
+        if (!Excluded.TryGetValue(item, out var list))
+            Excluded[item] = list = new List<float>();
+        list.Add(damage);
+    }
+
+    /// <summary>
+    /// A copy counts as owned when its damage, rounded to a whole %, is at most the MaxDamage setting
+    /// (0 = undamaged only, 100 = all). Rounding matches the slider's whole-% steps and ignores tiny scuffs
+    /// (each impact adds a fraction of a % to loot, invisible in the game's UI).
+    /// </summary>
+    internal static bool IsIntact(float damage) => Mathf.Round(damage) <= RequestItemHighlightFeature.MaxDamage.Value + 0.001f;
 
     private static void Add(Item item, int n) => Owned[item] = Owned.TryGetValue(item, out int c) ? c + n : n;
 }

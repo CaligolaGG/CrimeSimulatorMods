@@ -21,7 +21,8 @@ internal sealed class CustomModsMenu : MonoBehaviour
     private Rect _window;
     private Vector2 _scroll;
     private GUIStyle _windowStyle, _titleStyle, _featureStyle, _descStyle, _optionStyle, _buttonStyle;
-    private Texture2D _bg, _buttonBg, _buttonHoverBg;
+    private GUIStyle _optionLabelStyle, _sliderStyle, _sliderThumbStyle, _textFieldStyle, _sectionStyle;
+    private Texture2D _bg, _buttonBg, _buttonHoverBg, _sliderBg, _thumbBg, _fieldBg;
 
     internal static void CreateHost()
     {
@@ -36,6 +37,11 @@ internal sealed class CustomModsMenu : MonoBehaviour
     internal static void Open(PauseMenu menu)
     {
         _menu = menu;
+        _cheatPage = false;
+        _cheatMessage = null;
+        foreach (var feature in FeatureRegistry.All)  // show the saved values again
+            foreach (var field in feature.NumberFields)
+                field.EditText = null;
         _switchingPage = true;
         try { menu.ActivatePage(-1); } // hide the pause pages; the blur background stays
         finally { _switchingPage = false; }
@@ -43,6 +49,10 @@ internal sealed class CustomModsMenu : MonoBehaviour
     }
 
     internal static void Close() => _open = false;
+
+    private static bool _cheatPage;
+    private static string _cheatMessage;
+    private static float _cheatMessageUntil;
 
     internal static void OnPauseMenuPageChanged()
     {
@@ -74,7 +84,7 @@ internal sealed class CustomModsMenu : MonoBehaviour
         GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
         float screenW = Screen.width / scale;
 
-        float height = Mathf.Min(RefHeight - 160f, 140f + FeaturesHeight());
+        float height = Mathf.Min(RefHeight - 160f, 140f + (_cheatPage ? CheatsHeight() : FeaturesHeight()));
         _window = new Rect((screenW - WindowWidth) / 2f, (RefHeight - height) / 2f, WindowWidth, height);
         GUI.Box(_window, GUIContent.none, _windowStyle);
         GUILayout.BeginArea(new Rect(_window.x + 24f, _window.y + 18f, _window.width - 48f, _window.height - 36f));
@@ -84,12 +94,123 @@ internal sealed class CustomModsMenu : MonoBehaviour
 
     private void DrawContents()
     {
+        if (_cheatPage)
+        {
+            DrawCheats();
+            return;
+        }
         GUILayout.Label("Custom Mods", _titleStyle);
         GUILayout.Label($"{MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION}", _descStyle);
         GUILayout.Space(10f);
 
         _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
-        foreach (var feature in FeatureRegistry.All)
+        foreach (var section in FeatureRegistry.Sections())
+        {
+            GUILayout.Label(section, _sectionStyle);
+            GUILayout.Space(4f);
+            foreach (var feature in FeatureRegistry.All)
+            {
+                if (feature.Section == section)
+                    DrawFeature(feature);
+            }
+            GUILayout.Space(10f);
+        }
+        GUILayout.EndScrollView();
+
+        GUILayout.Space(6f);
+        GUILayout.BeginHorizontal();
+        GUILayout.FlexibleSpace();
+        if (CheatRegistry.All.Count + CheatRegistry.Toggles.Count > 0 && GUILayout.Button("Cheat menu", _buttonStyle, GUILayout.Width(180f), GUILayout.Height(40f)))
+        {
+            if (_menu != null) _menu.PlayClick();
+            _cheatPage = true;
+            _cheatMessage = null;
+        }
+        GUILayout.Space(16f);
+        if (GUILayout.Button("Back", _buttonStyle, GUILayout.Width(160f), GUILayout.Height(40f)))
+        {
+            if (_menu != null) _menu.PlayClick();
+            BackToPauseMenu();
+        }
+        GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
+    }
+
+    /// <summary>"Cheat menu" sub-page: one row per registered CheatAction ([name] [amount] [Add]).</summary>
+    private void DrawCheats()
+    {
+        GUILayout.Label("Cheat menu", _titleStyle);
+        GUILayout.Label("Changes are applied to the current game (synced in co-op like normal rewards).", _descStyle);
+        GUILayout.Space(14f);
+
+        foreach (var toggle in CheatRegistry.Toggles)
+        {
+            bool current = toggle.Get();
+            bool wanted = GUILayout.Toggle(current, "  " + toggle.Name, _featureStyle);
+            if (wanted != current)
+            {
+                if (_menu != null) _menu.PlayClick();
+                PatchGuard.Run($"Cheat menu ({toggle.Name})", () => toggle.Set(wanted));
+                _cheatMessage = $"{toggle.Name}: {(toggle.Get() ? "ON" : "OFF")}";
+                _cheatMessageUntil = Time.unscaledTime + 4f;
+            }
+            GUILayout.Label(toggle.Description, _descStyle);
+            GUILayout.Space(10f);
+        }
+        if (CheatRegistry.Toggles.Count > 0)
+            GUILayout.Space(6f);
+
+        foreach (var action in CheatRegistry.All)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(action.Name, _optionLabelStyle, GUILayout.Width(210f));
+            string typed = GUILayout.TextField(action.EditText ?? "", 7, _textFieldStyle, GUILayout.Width(140f), GUILayout.Height(32f));
+            if (typed != action.EditText)
+            {
+                var digits = new System.Text.StringBuilder();
+                foreach (char c in typed)
+                    if (char.IsDigit(c)) digits.Append(c);
+                action.EditText = digits.ToString();
+            }
+            GUILayout.Space(10f);
+            int.TryParse(action.EditText, out int amount);
+            amount = Mathf.Clamp(amount, 0, action.Max);
+            GUI.enabled = amount > 0;
+            if (GUILayout.Button("Add", _buttonStyle, GUILayout.Width(90f), GUILayout.Height(32f)))
+            {
+                if (_menu != null) _menu.PlayClick();
+                string result = null;
+                PatchGuard.Run($"Cheat menu ({action.Name})", () => result = action.Run(amount));
+                _cheatMessage = result ?? $"{action.Name} failed, see the log.";
+                _cheatMessageUntil = Time.unscaledTime + 4f;
+            }
+            GUI.enabled = true;
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            GUILayout.Label(action.Description, _descStyle);
+            GUILayout.Space(10f);
+        }
+
+        GUILayout.FlexibleSpace();
+        if (_cheatMessage != null && Time.unscaledTime < _cheatMessageUntil)
+            GUILayout.Label(_cheatMessage, _sectionStyle);
+
+        GUILayout.Space(6f);
+        GUILayout.BeginHorizontal();
+        GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Back", _buttonStyle, GUILayout.Width(160f), GUILayout.Height(40f)))
+        {
+            if (_menu != null) _menu.PlayClick();
+            _cheatPage = false;
+        }
+        GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
+    }
+
+    private static float CheatsHeight() => 120f + CheatRegistry.All.Count * 80f + CheatRegistry.Toggles.Count * 90f;
+
+    private void DrawFeature(ModFeature feature)
+    {
         {
             bool on = GUILayout.Toggle(feature.Enabled.Value, "  " + feature.Name, _featureStyle);
             if (on != feature.Enabled.Value)
@@ -109,20 +230,73 @@ internal sealed class CustomModsMenu : MonoBehaviour
                 GUILayout.EndVertical();
                 GUILayout.EndHorizontal();
             }
+            foreach (var slider in feature.Sliders)
+                DrawSlider(slider);
+            foreach (var field in feature.NumberFields)
+                DrawNumberField(field);
             GUI.enabled = true;
             GUILayout.Space(14f);
         }
-        GUILayout.EndScrollView();
+    }
 
-        GUILayout.Space(6f);
+    private void DrawNumberField(FeatureNumberField field)
+    {
         GUILayout.BeginHorizontal();
-        GUILayout.FlexibleSpace();
-        if (GUILayout.Button("Back", _buttonStyle, GUILayout.Width(160f), GUILayout.Height(40f)))
+        GUILayout.Space(28f);
+        GUILayout.BeginVertical();
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(field.Name, _optionLabelStyle, GUILayout.Width(210f));
+        if (!string.IsNullOrEmpty(field.Prefix))
+            GUILayout.Label(field.Prefix, _optionLabelStyle, GUILayout.ExpandWidth(false));
+
+        // Edit a string so the field can be empty while typing; empty = 0. The saved value is
+        // shown again when the field isn't being edited (e.g. after reopening the window).
+        if (field.EditText == null)
+            field.EditText = field.Value.Value == 0 ? "" : field.Value.Value.ToString();
+        string typed = GUILayout.TextField(field.EditText, 7, _textFieldStyle, GUILayout.Width(120f), GUILayout.Height(30f));
+        if (typed != field.EditText)
         {
-            if (_menu != null) _menu.PlayClick();
-            BackToPauseMenu();
+            var digits = new System.Text.StringBuilder();
+            foreach (char c in typed)
+                if (char.IsDigit(c))
+                    digits.Append(c);
+            field.EditText = digits.ToString();
+            int value = field.EditText.Length == 0 ? 0 : int.Parse(field.EditText);
+            int clamped = Mathf.Clamp(value, field.Min, field.Max);
+            if (clamped != value)
+                field.EditText = clamped == 0 ? "" : clamped.ToString();
+            if (clamped != field.Value.Value)
+                field.Value.Value = clamped; // BepInEx saves the config file on change
         }
         GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
+
+        GUILayout.Label(field.Description, _descStyle);
+        GUILayout.EndVertical();
+        GUILayout.EndHorizontal();
+    }
+
+    private void DrawSlider(FeatureSlider slider)
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Space(28f);
+        GUILayout.BeginVertical();
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(slider.Name, _optionLabelStyle, GUILayout.Width(210f));
+        float value = GUILayout.HorizontalSlider(slider.Value.Value, slider.Min, slider.Max,
+            _sliderStyle, _sliderThumbStyle, GUILayout.ExpandWidth(true), GUILayout.Height(22f));
+        if (slider.Step > 0f)
+            value = Mathf.Round(value / slider.Step) * slider.Step;
+        value = Mathf.Clamp(value, slider.Min, slider.Max);
+        GUILayout.Label($"{value:0.##}{slider.Unit}", _optionLabelStyle, GUILayout.Width(64f));
+        GUILayout.EndHorizontal();
+        if (!Mathf.Approximately(value, slider.Value.Value))
+            slider.Value.Value = value; // BepInEx saves the config file on change
+
+        GUILayout.Label(slider.Description, _descStyle);
+        GUILayout.EndVertical();
         GUILayout.EndHorizontal();
     }
 
@@ -130,8 +304,8 @@ internal sealed class CustomModsMenu : MonoBehaviour
     {
         float h = 0f;
         foreach (var f in FeatureRegistry.All)
-            h += 80f + f.Options.Count * 62f;
-        return h + 60f;
+            h += 80f + f.Options.Count * 62f + f.Sliders.Count * 70f + f.NumberFields.Count * 74f;
+        return h + 60f + FeatureRegistry.Sections().Count * 50f;
     }
 
     private void EnsureStyles()
@@ -157,6 +331,24 @@ internal sealed class CustomModsMenu : MonoBehaviour
         _buttonStyle.hover.background = _buttonHoverBg;
         _buttonStyle.active.background = _buttonHoverBg;
         _buttonStyle.normal.textColor = _buttonStyle.hover.textColor = _buttonStyle.active.textColor = Color.white;
+
+        _optionLabelStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, normal = { textColor = new Color(0.9f, 0.9f, 0.9f) } };
+        _sliderBg = MakeTex(new Color(0.2f, 0.24f, 0.32f, 1f));
+        _thumbBg = MakeTex(new Color(0.45f, 0.65f, 1f, 1f));
+        _sliderStyle = new GUIStyle(GUI.skin.horizontalSlider) { fixedHeight = 8f, margin = new RectOffset(4, 4, 10, 4) };
+        _sliderStyle.normal.background = _sliderBg;
+        _sliderThumbStyle = new GUIStyle(GUI.skin.horizontalSliderThumb) { fixedWidth = 18f, fixedHeight = 22f };
+        _sliderThumbStyle.normal.background = _sliderThumbStyle.hover.background =
+            _sliderThumbStyle.active.background = _sliderThumbStyle.focused.background = _thumbBg;
+
+        _sectionStyle = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.78f, 0.35f) } };
+
+        _fieldBg = MakeTex(new Color(0.12f, 0.15f, 0.22f, 1f));
+        _textFieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = 19, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(8, 8, 4, 4) };
+        _textFieldStyle.normal.background = _textFieldStyle.hover.background =
+            _textFieldStyle.focused.background = _textFieldStyle.active.background = _fieldBg;
+        _textFieldStyle.normal.textColor = _textFieldStyle.hover.textColor =
+            _textFieldStyle.focused.textColor = _textFieldStyle.active.textColor = Color.white;
     }
 
     private static Texture2D MakeTex(Color c)

@@ -54,7 +54,10 @@ internal static class ItemOutline
     private static bool _loggedProfile;
 
     [HarmonyPostfix, HarmonyPatch(typeof(Highlight), nameof(Highlight.HighlightMe))]
-    private static void AfterHighlightMe(Highlight __instance)
+    private static void AfterHighlightMe(Highlight __instance) =>
+        PatchGuard.Run("Item outline", () => Recolor(__instance));
+
+    private static void Recolor(Highlight __instance)
     {
         var effect = __instance.mainHighlight;
         if (effect == null)

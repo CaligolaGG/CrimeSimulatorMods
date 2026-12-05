@@ -1,8 +1,14 @@
 using BepInEx;
 using BepInEx.Logging;
 using CaliMods.Core;
+using CaliMods.Features.Cheats;
+using CaliMods.Features.Chloroform;
+using CaliMods.Features.DropOffBoxes;
+using CaliMods.Features.ExtraItemSlots;
+using CaliMods.Features.GrapplingHook;
 using CaliMods.Features.RequestItemHighlight;
 using CaliMods.Features.SkillLeafletHighlight;
+using CaliMods.Features.StoreSearch;
 using CaliMods.UI;
 using HarmonyLib;
 
@@ -21,6 +27,12 @@ public class Plugin : BaseUnityPlugin
         // Every feature binds its config entries and registers itself in the "Custom Mods" menu.
         RequestItemHighlightFeature.Register(Config);
         SkillLeafletHighlightFeature.Register(Config);
+        DropOffBoxesFeature.Register(Config);
+        ExtraItemSlotsFeature.Register(Config);
+        StoreSearchFeature.Register(Config);
+        GrapplingHookFeature.Register(Config);
+        ChloroformFeature.Register(Config);
+        CheatMenu.Register();
 
         new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll(typeof(Plugin).Assembly);
 
