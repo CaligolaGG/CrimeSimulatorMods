@@ -56,6 +56,7 @@ public static class CustomItemStore
         foreach (var b in def.StoreButtons)
         {
             b.gameObject.SetActive(def.Enabled());
+            ApplySkill(b, def);
             if (b.gameObject.activeSelf && b.store != null) b.CheckPrice();
         }
     });
@@ -74,6 +75,7 @@ public static class CustomItemStore
         if (existing != null)
         {
             existing.gameObject.SetActive(def.Enabled());
+            ApplySkill(existing, def);
             return;
         }
         if (!def.Enabled() || store.shopButtons == null || store.shopButtons.Count == 0)
@@ -101,8 +103,7 @@ public static class CustomItemStore
         button.displayRot = def.StorePreviewRotation;
         button.displayScale = template.displayScale;
         button.displayAmount = 1;
-        button.skillRequired = false;
-        button.skillID = "";
+        ApplySkill(button, def);
         button.requiredPrefToAppear = "";
         button.isBlocked = false;
         button.reviews = def.Reviews.Count > 0 ? def.Reviews : new List<ItemReview> { new() { review = "Does what it says.", stars = 4 } };
@@ -113,6 +114,14 @@ public static class CustomItemStore
         button.SetDisabled(false);
         button.CheckPrice();
         Plugin.Log.LogInfo($"{def.DisplayName}: added to the store.");
+    }
+
+    /// <summary>Skill lock: the store shows the skill name instead of the price and won't sell it until learned.</summary>
+    private static void ApplySkill(ShopButton button, CustomItemDef def)
+    {
+        string id = def.RequiredSkillId?.Invoke();
+        button.skillRequired = !string.IsNullOrEmpty(id);
+        button.skillID = id ?? "";
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(ShopButton), nameof(ShopButton.amountInStock), MethodType.Getter)]

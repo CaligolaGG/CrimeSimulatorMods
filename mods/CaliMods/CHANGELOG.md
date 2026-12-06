@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.10
+- Distracting device: the beep is half as loud.
+
+## 1.1.9
+- New item: **Distracting device**, sold in the computer Store (needs the advanced electronics skill to buy and use). Left click to stick it on a floor or wall; you keep its remote. Left click with the remote: it beeps, and up to 3 nearby people (within 15 m) walk over to check it out without getting suspicious or calling the police. They smash it and go back to their routine; a smashed device is lost. Pick it up again to get it back. Settings in Items & abilities.
+- Cheat menu: **Spawn leaflet** list with every skill leaflet in the game and a Spawn button for each (drops it in front of you). The cheat page now scrolls.
+
 ## 1.1.8
 - Internal: the grappling hook now uses the same custom store item system as the chloroform (one shared implementation of the Store entry, drone delivery, inventory and ground model). No change in game; hooks you already own, dropped or saved keep working.
 

@@ -3,6 +3,7 @@ using BepInEx.Logging;
 using CaliMods.Core;
 using CaliMods.Features.Cheats;
 using CaliMods.Features.Chloroform;
+using CaliMods.Features.DistractingDevice;
 using CaliMods.Features.DropOffBoxes;
 using CaliMods.Features.ExtraItemSlots;
 using CaliMods.Features.GrapplingHook;
@@ -32,6 +33,7 @@ public class Plugin : BaseUnityPlugin
         StoreSearchFeature.Register(Config);
         GrapplingHookFeature.Register(Config);
         ChloroformFeature.Register(Config);
+        DistractingDeviceFeature.Register(Config);
         CheatMenu.Register();
 
         new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll(typeof(Plugin).Assembly);

@@ -78,6 +78,17 @@ You're frozen while holding them. Each bottle has **3 uses**, then it's empty (i
 
 In the Custom Mods window, under **Items & abilities**, you can set the **price**, **bottles per session**, **uses per bottle**, the **hold time** and the **knock-out time** (% of the stun gun's).
 
+### Distracting device
+
+A round beeper sold in the computer **Store**. You need the **advanced electronics** skill to buy it and use it (the store shows the skill instead of the price until you have it).
+
+- **Left click** while aiming at a floor or wall nearby: the device sticks there, and you keep its **remote** in the same hotbar slot.
+- **Left click with the remote**: the device beeps for a few seconds. Nearby people (up to 3 within 15 m by default) **walk over to check it out**. They don't get suspicious, show no alert meter and don't call the police (if they see or hear you on the way, they react as usual).
+- When they reach it, they **smash it** and go back to what they were doing. A smashed device is lost, and its remote disappears.
+- You can **pick the device up** again to get it back. Dropping the remote throws it away, but the device stays where it is.
+
+In the Custom Mods window, under **Items & abilities**, you can set the **price**, **devices per session**, **hearing range**, **people who come to look** and **beep time**.
+
 ## Cheat menu
 
 The **Cheat menu** button at the bottom of the Custom Mods window opens a page with:
@@ -90,6 +101,8 @@ Then type an amount and press **Add**:
 - **Add quota money**: money toward the current quota.
 - **Add XP**: experience. Like XP from jobs, every player in the session gets it.
 
+**Spawn leaflet**: click it to open the list of every skill leaflet in the game (with "learned" next to the skills you already have). **Spawn** drops that leaflet in front of you.
+
 ## Multiplayer
 
 The highlight features are client-side visuals. Only the players who install the mod see them, and other players don't need it.
@@ -101,6 +114,8 @@ The highlight features are client-side visuals. Only the players who install the
 **Cheat menu:** uses the game's own reward calls, so the credits, quota money and XP are synced for everyone. Any player with the mod can use it.
 
 **Chloroform:** the player using it needs the mod. Holding the NPC in place is done by the host, so the host needs the mod too; without it the NPC is still knocked out after the hold time, but isn't frozen meanwhile.
+
+**Distracting device:** the player using it needs the mod. Only players with the mod hear the beep. The people who come to look are moved by the host, so the host needs the mod too; without it nobody comes.
 
 **Extra item slots** only changes your own hotbar. Each player who wants more slots needs the mod.
 

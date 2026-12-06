@@ -21,6 +21,8 @@ public sealed class CustomItemDef
     public Func<int> StockPerSession = () => 0;
     /// <summary>Optional base item name override (empty = automatic choice).</summary>
     public Func<string> BaseItemOverride = () => "";
+    /// <summary>Optional skill id the store requires to buy it (game's <c>ShopButton.skillRequired</c>; empty = none).</summary>
+    public Func<string> RequiredSkillId = () => "";
 
     public Func<Sprite> Icon;
     /// <summary>Builds the item's 3D model (natural size, colliders removed) under the given parent (may be null).</summary>

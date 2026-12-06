@@ -19,7 +19,7 @@ internal sealed class CustomModsMenu : MonoBehaviour
     private static bool _switchingPage;
 
     private Rect _window;
-    private Vector2 _scroll;
+    private Vector2 _scroll, _cheatScroll;
     private GUIStyle _windowStyle, _titleStyle, _featureStyle, _descStyle, _optionStyle, _buttonStyle;
     private GUIStyle _optionLabelStyle, _sliderStyle, _sliderThumbStyle, _textFieldStyle, _sectionStyle;
     private Texture2D _bg, _buttonBg, _buttonHoverBg, _sliderBg, _thumbBg, _fieldBg;
@@ -120,7 +120,7 @@ internal sealed class CustomModsMenu : MonoBehaviour
         GUILayout.Space(6f);
         GUILayout.BeginHorizontal();
         GUILayout.FlexibleSpace();
-        if (CheatRegistry.All.Count + CheatRegistry.Toggles.Count > 0 && GUILayout.Button("Cheat menu", _buttonStyle, GUILayout.Width(180f), GUILayout.Height(40f)))
+        if (CheatRegistry.All.Count + CheatRegistry.Toggles.Count + CheatRegistry.Lists.Count > 0 && GUILayout.Button("Cheat menu", _buttonStyle, GUILayout.Width(180f), GUILayout.Height(40f)))
         {
             if (_menu != null) _menu.PlayClick();
             _cheatPage = true;
@@ -143,6 +143,7 @@ internal sealed class CustomModsMenu : MonoBehaviour
         GUILayout.Label("Changes are applied to the current game (synced in co-op like normal rewards).", _descStyle);
         GUILayout.Space(14f);
 
+        _cheatScroll = GUILayout.BeginScrollView(_cheatScroll, GUILayout.ExpandHeight(true));
         foreach (var toggle in CheatRegistry.Toggles)
         {
             bool current = toggle.Get();
@@ -191,7 +192,10 @@ internal sealed class CustomModsMenu : MonoBehaviour
             GUILayout.Space(10f);
         }
 
-        GUILayout.FlexibleSpace();
+        foreach (var list in CheatRegistry.Lists)
+            DrawCheatList(list);
+        GUILayout.EndScrollView();
+
         if (_cheatMessage != null && Time.unscaledTime < _cheatMessageUntil)
             GUILayout.Label(_cheatMessage, _sectionStyle);
 
@@ -207,7 +211,55 @@ internal sealed class CustomModsMenu : MonoBehaviour
         GUILayout.EndHorizontal();
     }
 
-    private static float CheatsHeight() => 120f + CheatRegistry.All.Count * 80f + CheatRegistry.Toggles.Count * 90f;
+    /// <summary>A collapsible list section: [+/- name], description, then one [label] [button] row per entry.</summary>
+    private void DrawCheatList(CheatList list)
+    {
+        GUILayout.Space(4f);
+        bool expanded = GUILayout.Toggle(list.Expanded, (list.Expanded ? "  [-] " : "  [+] ") + list.Name, _featureStyle);
+        if (expanded != list.Expanded)
+        {
+            if (_menu != null) _menu.PlayClick();
+            list.Expanded = expanded;
+        }
+        GUILayout.Label(list.Description, _descStyle);
+        GUILayout.Space(6f);
+        if (!list.Expanded)
+            return;
+
+        System.Collections.Generic.IList<CheatListEntry> entries = null;
+        PatchGuard.Run($"Cheat menu ({list.Name})", () => entries = list.Entries());
+        if (entries == null || entries.Count == 0)
+        {
+            GUILayout.Label(list.EmptyText, _optionLabelStyle);
+            GUILayout.Space(10f);
+            return;
+        }
+        foreach (var entry in entries)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(16f);
+            GUILayout.Label(entry.Label, _optionLabelStyle, GUILayout.ExpandWidth(true));
+            if (GUILayout.Button(list.ButtonText, _buttonStyle, GUILayout.Width(100f), GUILayout.Height(30f)))
+            {
+                if (_menu != null) _menu.PlayClick();
+                string result = null;
+                PatchGuard.Run($"Cheat menu ({list.Name})", () => result = entry.Run());
+                _cheatMessage = result ?? $"{list.Name} failed, see the log.";
+                _cheatMessageUntil = Time.unscaledTime + 4f;
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Space(2f);
+        }
+        GUILayout.Space(10f);
+    }
+
+    private static float CheatsHeight()
+    {
+        float h = 120f + CheatRegistry.All.Count * 80f + CheatRegistry.Toggles.Count * 90f;
+        foreach (var list in CheatRegistry.Lists)
+            h += 80f + (list.Expanded ? 600f : 0f); // capped by the screen; the page scrolls
+        return h;
+    }
 
     private void DrawFeature(ModFeature feature)
     {

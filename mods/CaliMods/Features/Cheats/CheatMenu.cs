@@ -21,6 +21,7 @@ internal static class CheatMenu
             amount => Run(wm => wm.quotaManager.RPC_AddValue(amount), $"Added ${amount} to the quota."));
         CheatRegistry.Register("Add XP", "Adds experience (every player in the session gets it, like job XP).",
             amount => Run(wm => wm.RPC_AddXP(amount), $"Added {amount} XP."));
+        LeafletSpawner.Register();
     }
 
     private static string Run(Action<WorldManager> action, string done)
