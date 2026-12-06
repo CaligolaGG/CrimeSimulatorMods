@@ -41,6 +41,7 @@ internal static class RequestItemHighlightFeature
             0f, 100f, 1f, "%");
 
         ItemOutline.AddRule(OutlinePriority.ItemRequests, OutlineColor);
+        OwnedCountRefresher.CreateHost();
     }
 
     private static bool OutlineColor(Pickupable pickup, out Color? color)

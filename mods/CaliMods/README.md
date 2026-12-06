@@ -89,6 +89,21 @@ A round beeper sold in the computer **Store**. You need the **advanced electroni
 
 In the Custom Mods window, under **Items & abilities**, you can set the **price**, **devices per session**, **hearing range**, **people who come to look** and **beep time**.
 
+### Ridable bikes and scooters
+
+**Tap E** on a bike or scooter to get on (holding E still picks it up like before). The camera switches to **third person**.
+
+- **W**: pedal / accelerate (quick start, then it tapers off near top speed). **S**: brake, then reverse slowly once stopped. Let go and you coast.
+- **A / D**: steer. The handlebar turns smoothly and turns get wider the faster you go; you lean into the turns.
+- **Space**: hop. **Mouse**: look around (the camera swings back behind you after a moment). **E**: get off (the bike is left standing beside you).
+- Slopes speed you up or slow you down; walls stop you.
+
+Other players see the bike move with you. You stand on scooters and crouch on bikes.
+
+**Scooters are deadly:** ride into someone on a scooter (faster than a jog) and they die. Each hit costs the scooter **25% durability**; at 100% it breaks and is gone.
+
+In the Custom Mods window, under **Items & abilities**, you can set the **bike top speed** (default 9.45 m/s, running is about 6), **scooter top speed** (9.4 m/s), **bike acceleration**, **scooter acceleration** (much quicker: electric) and **steering**.
+
 ## Cheat menu
 
 The **Cheat menu** button at the bottom of the Custom Mods window opens a page with:
@@ -116,6 +131,8 @@ The highlight features are client-side visuals. Only the players who install the
 **Chloroform:** the player using it needs the mod. Holding the NPC in place is done by the host, so the host needs the mod too; without it the NPC is still knocked out after the hold time, but isn't frozen meanwhile.
 
 **Distracting device:** the player using it needs the mod. Only players with the mod hear the beep. The people who come to look are moved by the host, so the host needs the mod too; without it nobody comes.
+
+**Ridable bikes and scooters:** the rider needs the mod. Other players need the mod too to see the bike under the rider (the game itself doesn't sync it); without it they see the rider moving and the bike staying where it was.
 
 **Extra item slots** only changes your own hotbar. Each player who wants more slots needs the mod.
 

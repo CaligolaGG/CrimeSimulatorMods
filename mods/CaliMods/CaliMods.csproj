@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>CaliMods</AssemblyName>
     <RootNamespace>CaliMods</RootNamespace>
-    <Version>1.1.10</Version>
+    <Version>1.1.17</Version>
     <Description>Quality-of-life features for Crime Simulator, toggled from a "Custom Mods" button in the pause menu.</Description>
 
     <!-- Used by BepInEx.PluginInfoProps to generate MyPluginInfo -->

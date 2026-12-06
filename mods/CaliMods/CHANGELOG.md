@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.17
+- Riding: fixed the scooter swinging around by itself. Your feet "stood" on the scooter's own collision box, which tilted the scooter, which moved the box again; the ridden vehicle's collisions are now off while you ride it.
+
+## 1.1.16
+- Riding: fixed the scooter sometimes being mounted backwards (its front was guessed differently on each ride), which sent you off in an unexpected direction. Fast turns are now limited by grip, so steering stays smooth at the higher speeds, and scooters slow down by themselves when you let go instead of rolling on.
+
+## 1.1.15
+- Bikes: top speed +5% (default 9.45 m/s). Scooters: top speed +25% (default 9.4 m/s) and their own, much quicker acceleration (default 10 m/s², new "Scooter acceleration" setting).
+- Riding into someone on a scooter (from 2.5 m/s) kills them and costs the scooter 25% durability; at 100% it breaks.
+
+## 1.1.14
+- Riding in co-op: other players with the mod now see the bike or scooter under you, turning and leaning with you, with you raised onto the saddle/deck, and see it where you left it when you get off. Players who join while you ride see it too.
+
+## 1.1.13
+- Riding: the mountain bike no longer rides sideways, and the bike sits on the ground (its size is now measured from its collision shape and the ground under it).
+- Owned count: the "(owned:N)" next to the item in your hands now updates by itself and matches the count shown when the item is on the floor (it could count a just-picked-up item twice and never update).
+
+## 1.1.12
+- Riding reworked: third-person chase camera (mouse to look around, it swings back behind you), you ride the real bike (other players see it move under you), bicycle-style steering with a smooth handlebar and wider turns at speed, leaning into turns, following slopes, momentum (strong start, coasting, slopes speed you up or slow you down), Space to hop. You stand on scooters and crouch on bikes. Fixed the big black shape blocking the view.
+
+## 1.1.11
+- New: **Ridable bikes and scooters**. Tap E on a mountain bike or electric scooter to ride it: W to go, S to brake and then reverse, A/D to steer (the mouse still looks around freely), E to get off (the bike is left standing next to you). Holding E still picks it up like before. Top speeds, acceleration and steering in Items & abilities.
+
 ## 1.1.10
 - Distracting device: the beep is half as loud.
 

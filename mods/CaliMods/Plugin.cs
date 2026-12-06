@@ -8,6 +8,7 @@ using CaliMods.Features.DropOffBoxes;
 using CaliMods.Features.ExtraItemSlots;
 using CaliMods.Features.GrapplingHook;
 using CaliMods.Features.RequestItemHighlight;
+using CaliMods.Features.Rideables;
 using CaliMods.Features.SkillLeafletHighlight;
 using CaliMods.Features.StoreSearch;
 using CaliMods.UI;
@@ -34,6 +35,7 @@ public class Plugin : BaseUnityPlugin
         GrapplingHookFeature.Register(Config);
         ChloroformFeature.Register(Config);
         DistractingDeviceFeature.Register(Config);
+        RideablesFeature.Register(Config);
         CheatMenu.Register();
 
         new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll(typeof(Plugin).Assembly);
