@@ -26,7 +26,7 @@ namespace CaliMods.Features.Rideables;
 /// raised to the saddle/deck and leaning with the bike.</para>
 /// <para>Getting off: E. The bike is left standing beside the rider (kinematic, upright on the ground).</para>
 /// </summary>
-internal sealed class RideController : MonoBehaviour
+internal sealed partial class RideController : MonoBehaviour
 {
     private static RideController _instance;
 
@@ -65,9 +65,10 @@ internal sealed class RideController : MonoBehaviour
     }
 
     internal static bool IsRider(BaseCharacterController c) =>
-        Riding && _player != null && c != null && ReferenceEquals(c, _player.characterController);
+        (Riding || Passenger) && _player != null && c != null && ReferenceEquals(c, _player.characterController);
 
-    internal static bool IsRider(FPP_Player p) => Riding && p != null && ReferenceEquals(p, _player);
+    /// <summary>Local player riding (driver or passenger): rider pose, no walking anim.</summary>
+    internal static bool IsRider(FPP_Player p) => (Riding || Passenger) && p != null && ReferenceEquals(p, _player);
 
     internal static RideKind Kind => _kind;
 
@@ -85,6 +86,12 @@ internal sealed class RideController : MonoBehaviour
     private void LateUpdate() => PatchGuard.Run("Ride (pose/camera)", () =>
     {
         RideNet.UpdateRemote();
+        if (Passenger)
+        {
+            PosePassenger();
+            UpdateCamera();
+            return;
+        }
         if (!Riding) return;
         PoseBike();
         UpdateCamera();
@@ -97,6 +104,7 @@ internal sealed class RideController : MonoBehaviour
         if (player != _player)
         {
             if (Riding) StopRiding(place: false);
+            if (Passenger) StopPassenger(place: false);
             _player = player;
         }
         if (player == null) return;
@@ -132,6 +140,12 @@ internal sealed class RideController : MonoBehaviour
             return;
         }
 
+        if (Passenger)
+        {
+            PassengerTick(player);
+            return;
+        }
+
         if (_pending != null)
         {
             if (!_pending || _pending.Object == null || !_pending.Object.IsValid) _pending = null;
@@ -150,7 +164,7 @@ internal sealed class RideController : MonoBehaviour
         }
 
         if (!RideablesFeature.Feature.IsOn() || SafeIsCarrying(player.weaponManager)) { _pressTarget = null; return; }
-        var target = LookedAtRideable(player);
+        var target = LookedAtRideable(player) ?? LookedAtRidden(player, out _);
         if (player.rewiredPlayer.GetButtonDown("Interact") && target != null && CanInput(player))
         {
             _pressTarget = target;
@@ -159,7 +173,10 @@ internal sealed class RideController : MonoBehaviour
         if (_pressTarget != null && player.rewiredPlayer.GetButtonUp("Interact"))
         {
             if (Time.time - _pressTime <= RideSettings.TapSeconds && target == _pressTarget && CanInput(player))
-                RequestRide(player, target);
+            {
+                if (LookedAtRidden(player, out uint riderId) == target) BeginPassenger(player, target, riderId);
+                else RequestRide(player, target);
+            }
             _pressTarget = null;
         }
     }
@@ -318,7 +335,7 @@ internal sealed class RideController : MonoBehaviour
             else if (throttle < -0.1f)
             {
                 if (_speed > 0.05f) _speed = Mathf.Max(0f, _speed + throttle * RideSettings.BrakeDeceleration * dt);
-                else _speed += throttle * RideSettings.ReverseAcceleration * dt;
+                else _speed += throttle * RideablesFeature.ReverseAccelerationFor(_kind) * dt;
             }
             // Rolling resistance + air drag (always), slope gravity.
             float coast = _kind == RideKind.Scooter ? RideSettings.CoastDecelerationScooter : RideSettings.CoastDeceleration;
@@ -327,7 +344,7 @@ internal sealed class RideController : MonoBehaviour
             var along = Vector3.ProjectOnPlane(dir, m.groundNormal).normalized;
             _speed -= Physics.gravity.magnitude * along.y * RideSettings.SlopeGravity * dt;
         }
-        _speed = Mathf.Clamp(_speed, -RideSettings.ReverseMaxSpeed, max * 1.15f);
+        _speed = Mathf.Clamp(_speed, -RideablesFeature.ReverseMaxSpeed(_kind), max * 1.15f);
 
         // Bicycle steering: handlebar angle (smoothed, smaller at speed) -> turn rate = v / wheelbase * tan(angle).
         float abs = Mathf.Abs(_speed);
@@ -769,9 +786,11 @@ internal static class RidePatches
     [HarmonyPostfix, HarmonyPatch(typeof(FPP_Player), nameof(FPP_Player.InteractSensorDetected))]
     private static void AfterInteractSensorDetected(FPP_Player __instance) => PatchGuard.Run("Ride (prompt)", () =>
     {
-        if (!RideablesFeature.Feature.IsOn() || __instance != WorldManager.Instance?.localPlayer || RideController.Riding) return;
-        if (RideController.LookedAtRideable(__instance) == null) return;
+        if (!RideablesFeature.Feature.IsOn() || __instance != WorldManager.Instance?.localPlayer || RideController.Riding || RideController.Passenger) return;
         try { if (__instance.weaponManager.isCarrying) return; } catch { return; }
-        __instance.interactUI.SpawnPrompt(__instance.interactUI.GetAndReturnKey("Interact"), "Ride (tap)");
+        if (RideController.LookedAtRideable(__instance) != null)
+            __instance.interactUI.SpawnPrompt(__instance.interactUI.GetAndReturnKey("Interact"), "Ride (tap)");
+        else if (RideController.LookedAtRidden(__instance, out _) != null)
+            __instance.interactUI.SpawnPrompt(__instance.interactUI.GetAndReturnKey("Interact"), "Ride as passenger (tap)");
     });
 }

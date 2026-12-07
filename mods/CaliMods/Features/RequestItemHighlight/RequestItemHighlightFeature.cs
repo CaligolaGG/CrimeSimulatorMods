@@ -49,7 +49,7 @@ internal static class RequestItemHighlightFeature
         color = null;
         if (!Feature.IsOn(Outline))
             return false;
-        var status = RequestTracker.GetStatus(pickup.assignedItem);
+        var status = RequestTracker.GetStatus(RequestTracker.ItemOf(pickup));
         if (status == RequestStatus.None)
             return false;
         color = status == RequestStatus.Needed ? NeededColor.Value : FulfilledColor.Value;

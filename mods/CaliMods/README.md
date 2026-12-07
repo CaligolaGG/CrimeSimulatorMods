@@ -41,6 +41,10 @@ Adds hotbar slots on top of the game's own (5 + skills + furniture). Set the num
 
 New slots appear right away. Lowering the number takes effect after you reload the save, so items already in those slots aren't lost.
 
+### Take big items from teammates
+
+Look at a teammate who is carrying something big with both hands (a piano, a scooter, a TV...) and **hold E**: it moves from their hands to yours, with its damage kept. Nothing is dropped, so nothing can get lost on the way.
+
 ### Store search
 
 While the computer's **Store** page is open, a search box appears at the top of the screen. Type part of an item's name to show only the matching items; clear it (or press **X**) to see everything again. While you type, A/D don't switch screens and Escape only leaves the search box.
@@ -100,9 +104,13 @@ In the Custom Mods window, under **Items & abilities**, you can set the **price*
 
 Other players see the bike move with you. You stand on scooters and crouch on bikes.
 
+**Passenger:** tap E on a bike or scooter a teammate is riding to sit behind them (a "Ride as passenger" prompt shows). Only the rider steers; you can look around with the mouse. E gets you off. It also ends when the rider gets off.
+
+**Buy them in the store:** once you have the first **agility** skill, the mountain bike and the electric scooter are sold in the computer **Store** (before that, the store shows the skill you need). They're delivered by drone like any other order. You can turn this off with **Sold in the store**.
+
 **Scooters are deadly:** ride into someone on a scooter (faster than a jog) and they die. Each hit costs the scooter **25% durability**; at 100% it breaks and is gone.
 
-In the Custom Mods window, under **Items & abilities**, you can set the **bike top speed** (default 9.45 m/s, running is about 6), **scooter top speed** (9.4 m/s), **bike acceleration**, **scooter acceleration** (much quicker: electric) and **steering**.
+In the Custom Mods window, under **Items & abilities**, you can set the **bike top speed** (default 9.45 m/s, running is about 6), **scooter top speed** (9.4 m/s), **bike acceleration**, **scooter acceleration** (much quicker: electric), the **reverse speed** and **reverse acceleration** of each, and **steering**.
 
 ## Cheat menu
 
@@ -133,6 +141,8 @@ The highlight features are client-side visuals. Only the players who install the
 **Distracting device:** the player using it needs the mod. Only players with the mod hear the beep. The people who come to look are moved by the host, so the host needs the mod too; without it nobody comes.
 
 **Ridable bikes and scooters:** the rider needs the mod. Other players need the mod too to see the bike under the rider (the game itself doesn't sync it); without it they see the rider moving and the bike staying where it was.
+
+**Take big items from teammates** and the **passenger seat**: both players need the mod (the hand-over and the seat are arranged between the two games).
 
 **Extra item slots** only changes your own hotbar. Each player who wants more slots needs the mod.
 

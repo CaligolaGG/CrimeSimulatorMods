@@ -24,7 +24,7 @@ namespace CaliMods.Features.Rideables;
 internal sealed class RideNet : INetworkRunnerCallbacks
 {
     private static readonly ReliableKey Key = ReliableKey.FromInts(0x43414C49, 0x52494445, 1, 0); // "CALI" "RIDE"
-    private const byte MsgStart = 1, MsgPose = 2, MsgStop = 3;
+    private const byte MsgStart = 1, MsgPose = 2, MsgStop = 3, MsgPassenger = 4;
     private const float PoseInterval = 1f / 15f;
 
     private sealed class RemoteRide
@@ -147,6 +147,9 @@ internal sealed class RideNet : INetworkRunnerCallbacks
                         ride.HasPose = true;
                     }
                     break;
+                case MsgPassenger when data.Count >= 10:
+                    IgnorePlayers(runner, rider, BitConverter.ToUInt32(a, o + 5), a[o + 9] != 0);
+                    break;
                 case MsgStop when data.Count >= 37:
                 {
                     uint bike = BitConverter.ToUInt32(a, o + 5);
@@ -210,6 +213,55 @@ internal sealed class RideNet : INetworkRunnerCallbacks
         var player = Find<FPP_Player>(runner, riderId);
         if (player != null && player.characterHolder != null && !player.HasStateAuthority)
             player.characterHolder.localPosition = Vector3.zero;
+    }
+
+    // --- Passengers ------------------------------------------------------------------------------------------
+
+    /// <summary>The (other) player riding this bike, from their Start message.</summary>
+    internal static bool RiderOfBike(uint bikeId, out uint riderId)
+    {
+        foreach (var kv in Rides)
+            if (kv.Value.BikeId == bikeId) { riderId = kv.Key; return true; }
+        riderId = 0;
+        return false;
+    }
+
+    /// <summary>Current (smoothed) ride of another player: bike, heading, kind. False once they got off.</summary>
+    internal static bool TryGetRide(uint riderId, out uint bikeId, out float heading, out RideKind kind)
+    {
+        bikeId = 0; heading = 0f; kind = RideKind.None;
+        if (!Rides.TryGetValue(riderId, out var r)) return false;
+        bikeId = r.BikeId; heading = r.Heading; kind = r.Kind;
+        return true;
+    }
+
+    internal static FPP_Player FindPlayer(uint id) => _registered != null ? Find<FPP_Player>(_registered, id) : null;
+
+    /// <summary>Passenger on/off [4][passenger id][rider id][on]: everyone ignores collisions between the two players.</summary>
+    internal static void SendPassenger(FPP_Player passenger, uint riderId, bool on) => PatchGuard.Run("Ride (send passenger)", () =>
+    {
+        var data = new byte[10];
+        data[0] = MsgPassenger;
+        Put(data, 1, passenger.Object.Id.Raw);
+        Put(data, 5, riderId);
+        data[9] = (byte)(on ? 1 : 0);
+        Send(passenger.Runner, data, null);
+        IgnorePlayers(passenger.Runner, passenger.Object.Id.Raw, riderId, on);
+    });
+
+    private static void IgnorePlayers(NetworkRunner runner, uint a, uint b, bool on)
+    {
+        var pa = Find<FPP_Player>(runner, a);
+        var pb = Find<FPP_Player>(runner, b);
+        if (pa == null || pb == null) return;
+        foreach (var ca in pa.GetComponentsInChildren<Collider>(true))
+        foreach (var cb in pb.GetComponentsInChildren<Collider>(true))
+            if (ca != null && cb != null) Physics.IgnoreCollision(ca, cb, on);
+        // Ground checks are queries, which IgnoreCollision doesn't cover: on other clients the passenger's solid
+        // colliders are switched off while seated, so the rider can't end up standing on them.
+        if (!pa.HasStateAuthority)
+            foreach (var c in pa.GetComponentsInChildren<Collider>(true))
+                if (c != null && !c.isTrigger && c.GetComponent<NPC_Hitbox>() == null) c.enabled = !on;
     }
 
     private static T Find<T>(NetworkRunner runner, uint id) where T : Component

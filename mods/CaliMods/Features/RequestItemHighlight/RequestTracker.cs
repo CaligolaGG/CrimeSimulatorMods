@@ -65,8 +65,33 @@ internal static class RequestTracker
     {
         if (lookedAt == null || lookedAt.assignedItem == null)
             return 0;
-        int n = OwnedCount(lookedAt.assignedItem);
+        int n = OwnedCount(ItemOf(lookedAt));
         return Counted.Contains(lookedAt) ? n : n + 1;
+    }
+
+    /// <summary>
+    /// The item a world copy really is: mod items (grappling hook, chloroform, distracting device...) lie in the
+    /// world as a tagged copy of another item (e.g. the Axe), so <c>assignedItem</c> is that base item; count them
+    /// under their own item, like the converted inventory copies.
+    /// </summary>
+    internal static Item ItemOf(Pickupable p)
+    {
+        if (p == null) return null;
+        var def = CaliMods.Core.CustomItems.CustomItemPatches.TaggedDef(p);
+        return def != null ? CaliMods.Core.CustomItems.CustomItemRegistry.GetOrCreate(def, p.assignedItem) ?? p.assignedItem : p.assignedItem;
+    }
+
+    /// <summary>Same for a slot whose tagged copy hasn't been converted yet (conversion runs every 2 s).</summary>
+    private static Item ItemOf(ItemSlot slot)
+    {
+        var item = slot.assignedItem;
+        if (item == null || CaliMods.Core.CustomItems.CustomItemRegistry.DefOf(item) != null || slot.customPropertyPerItem == null) return item;
+        foreach (var prop in slot.customPropertyPerItem)
+        {
+            var def = CaliMods.Core.CustomItems.CustomItemRegistry.DefForProperty(prop);
+            if (def != null) return CaliMods.Core.CustomItems.CustomItemRegistry.GetOrCreate(def, item) ?? item;
+        }
+        return item;
     }
 
     /// <summary>Damage % of the copies of <paramref name="item"/> the damage limit left out (empty if none).</summary>
@@ -159,6 +184,7 @@ internal static class RequestTracker
             {
                 if (slot == null || slot.assignedItem == null)
                     continue;
+                var slotItem = ItemOf(slot);
                 if (slot.assignedItem == carried)
                     carriedIsInSlot = true;
 
@@ -166,7 +192,7 @@ internal static class RequestTracker
                 var damages = slot.damagesPerItem;
                 if (damages == null || damages.Count == 0)
                 {
-                    Add(slot.assignedItem, Mathf.Max(1, slot.amount));
+                    Add(slotItem, Mathf.Max(1, slot.amount));
                     continue;
                 }
                 int intact = 0;
@@ -175,10 +201,10 @@ internal static class RequestTracker
                     if (IsIntact(d))
                         intact++;
                     else
-                        Exclude(slot.assignedItem, d);
+                        Exclude(slotItem, d);
                 }
                 if (intact > 0)
-                    Add(slot.assignedItem, intact);
+                    Add(slotItem, intact);
             }
             // Big items (hasToBeCarried) are held in the hands, not in a slot.
             if (carried != null && !carriedIsInSlot)
@@ -218,11 +244,11 @@ internal static class RequestTracker
         if (IsIntact(damage))
         {
             Counted.Add(p);
-            Add(p.assignedItem, 1);
+            Add(ItemOf(p), 1);
         }
         else
         {
-            Exclude(p.assignedItem, damage);
+            Exclude(ItemOf(p), damage);
         }
     }
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.21
+- Fixed: the "(owned:N)" count for mod items lying on the floor (grappling hook, chloroform, distracting device) counted the item they're built on (e.g. axes) instead of the mod item. Mod items on the floor also no longer get that item's request colour.
+
+## 1.1.20
+- New: **Take big items from teammates**. Look at a teammate carrying something big (a piano, a scooter...) and hold E to take it from them (damage kept). Both players need the mod.
+- Bikes and scooters: **passenger seat**. Tap E on a bike or scooter someone is riding to sit behind them; only the rider steers. E to get off. Both players need the mod.
+
+## 1.1.19
+- Ridable bikes and scooters: new settings for the reverse top speed and reverse acceleration, separately for bikes and scooters (default 1.8 m/s and 1.5 m/s², as before).
+
+## 1.1.18
+- The mountain bike and the electric scooter can be bought in the computer Store once you have the first agility skill (delivered by drone like any other order). Option "Sold in the store" under Ridable bikes and scooters.
+
 ## 1.1.17
 - Riding: fixed the scooter swinging around by itself. Your feet "stood" on the scooter's own collision box, which tilted the scooter, which moved the box again; the ridden vehicle's collisions are now off while you ride it.
 

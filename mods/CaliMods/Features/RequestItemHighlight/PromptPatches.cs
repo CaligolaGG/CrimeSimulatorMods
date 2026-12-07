@@ -48,7 +48,7 @@ internal static class PromptPatches
         text += $" (owned:{owned})";
 
         // Diagnostic: say which copies the damage limit left out and how damaged they are.
-        var excluded = RequestTracker.ExcludedDamages(pickup.assignedItem);
+        var excluded = RequestTracker.ExcludedDamages(RequestTracker.ItemOf(pickup));
         if (excluded.Count > 0)
         {
             RequestTracker.TryGetDamage(pickup, out float lookedAtDamage);

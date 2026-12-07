@@ -21,6 +21,10 @@ internal static class RideablesFeature
     internal static ConfigEntry<float> Acceleration;
     internal static ConfigEntry<float> ScooterAcceleration;
     internal static ConfigEntry<float> SteerSpeed;
+    internal static ConfigEntry<float> BikeReverseMaxSpeed, ScooterReverseMaxSpeed;
+    internal static ConfigEntry<float> BikeReverseAcceleration, ScooterReverseAcceleration;
+    internal static FeatureOption SoldInStore;
+    internal static ConfigEntry<string> StoreSkillId;
 
     private static readonly Dictionary<Item, RideKind> Kinds = new();
 
@@ -46,7 +50,26 @@ internal static class RideablesFeature
         Feature.AddSlider(ScooterMaxSpeed, "Scooter top speed", "How fast scooters go.", 2f, 25f, 0.5f, " m/s");
         Feature.AddSlider(Acceleration, "Bike acceleration", "How quickly bikes pick up speed.", 0.5f, 15f, 0.5f, " m/s²");
         Feature.AddSlider(ScooterAcceleration, "Scooter acceleration", "How quickly scooters pick up speed.", 0.5f, 25f, 0.5f, " m/s²");
+        BikeReverseMaxSpeed = config.Bind(Feature.Name, "BikeReverseMaxSpeed", RideSettings.DefaultBikeReverseMaxSpeed,
+            new ConfigDescription("Top reverse speed of bikes (m/s).", new AcceptableValueRange<float>(0.5f, 10f)));
+        ScooterReverseMaxSpeed = config.Bind(Feature.Name, "ScooterReverseMaxSpeed", RideSettings.DefaultScooterReverseMaxSpeed,
+            new ConfigDescription("Top reverse speed of scooters (m/s).", new AcceptableValueRange<float>(0.5f, 10f)));
+        BikeReverseAcceleration = config.Bind(Feature.Name, "BikeReverseAcceleration", RideSettings.DefaultBikeReverseAcceleration,
+            new ConfigDescription("Reverse acceleration of bikes (m/s²).", new AcceptableValueRange<float>(0.5f, 15f)));
+        ScooterReverseAcceleration = config.Bind(Feature.Name, "ScooterReverseAcceleration", RideSettings.DefaultScooterReverseAcceleration,
+            new ConfigDescription("Reverse acceleration of scooters (m/s²).", new AcceptableValueRange<float>(0.5f, 15f)));
+        Feature.AddSlider(BikeReverseMaxSpeed, "Bike reverse speed", "Top speed going backwards (S once stopped).", 0.5f, 10f, 0.1f, " m/s");
+        Feature.AddSlider(ScooterReverseMaxSpeed, "Scooter reverse speed", "Top speed going backwards (S once stopped).", 0.5f, 10f, 0.1f, " m/s");
+        Feature.AddSlider(BikeReverseAcceleration, "Bike reverse acceleration", "How quickly bikes pick up speed backwards.", 0.5f, 15f, 0.5f, " m/s²");
+        Feature.AddSlider(ScooterReverseAcceleration, "Scooter reverse acceleration", "How quickly scooters pick up speed backwards.", 0.5f, 15f, 0.5f, " m/s²");
         Feature.AddSlider(SteerSpeed, "Steering", "How fast A/D turn you.", 20f, 240f, 5f, "°/s");
+
+        SoldInStore = Feature.AddOption(config, "SoldInStore", "Sold in the store",
+            "Buy the bike and the scooter in the computer Store (needs the first agility skill).");
+        StoreSkillId = config.Bind(Feature.Name, "StoreSkillId", "",
+            "Advanced: exact id of the skill needed to buy them (empty = automatic: the first agility skill; every skill id is listed in the log).");
+        SoldInStore.Value.SettingChanged += (_, _) => RideStore.Refresh();
+        Feature.Enabled.SettingChanged += (_, _) => RideStore.Refresh();
 
         RideController.CreateHost();
     }
@@ -75,6 +98,10 @@ internal static class RideablesFeature
         Kinds[item] = kind;
         return kind;
     }
+
+    internal static float ReverseMaxSpeed(RideKind kind) => kind == RideKind.Scooter ? ScooterReverseMaxSpeed.Value : BikeReverseMaxSpeed.Value;
+
+    internal static float ReverseAccelerationFor(RideKind kind) => kind == RideKind.Scooter ? ScooterReverseAcceleration.Value : BikeReverseAcceleration.Value;
 
     internal static float AccelerationFor(RideKind kind) => kind == RideKind.Scooter ? ScooterAcceleration.Value : Acceleration.Value;
 

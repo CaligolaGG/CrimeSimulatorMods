@@ -1,6 +1,7 @@
 using BepInEx;
 using BepInEx.Logging;
 using CaliMods.Core;
+using CaliMods.Features.CarryHandoff;
 using CaliMods.Features.Cheats;
 using CaliMods.Features.Chloroform;
 using CaliMods.Features.DistractingDevice;
@@ -36,6 +37,7 @@ public class Plugin : BaseUnityPlugin
         ChloroformFeature.Register(Config);
         DistractingDeviceFeature.Register(Config);
         RideablesFeature.Register(Config);
+        CarryHandoffFeature.Register(Config);
         CheatMenu.Register();
 
         new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll(typeof(Plugin).Assembly);

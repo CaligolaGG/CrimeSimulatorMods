@@ -55,6 +55,14 @@ internal static class RideSettings
     [Description("Never ridable even if a keyword matches (lowercase).")]
     public static string[] ExcludeKeywords = { "freestyler", "usb", "track" };
 
+    // --- Store ---
+
+    [Description("Skill needed to buy them in the store, matched on the skill's id/name; the first skill of that line is used. Exact id: config StoreSkillId (the log lists every skill).")]
+    public static string StoreSkillKeyword = "agility";
+
+    [Description("Rotation of the 3D preview in the store (deg).")]
+    public static UnityEngine.Vector3 StorePreviewRotation = new(-10f, 120f, 0f);
+
     [Description("A press of E shorter than this is a tap = get on (s). Holding E still picks it up (1.5 s).")]
     public static float TapSeconds = 0.35f;
 
@@ -75,11 +83,11 @@ internal static class RideSettings
     [Description("Air drag: extra slowing = this × speed² (per m).")]
     public static float AirDrag = 0.012f;
 
-    [Description("Top reverse speed with S once stopped (m/s).")]
-    public static float ReverseMaxSpeed = 1.8f;
+    [Description("Default top reverse speed with S once stopped, bikes / scooters (m/s).")]
+    public static float DefaultBikeReverseMaxSpeed = 1.8f, DefaultScooterReverseMaxSpeed = 1.8f;
 
-    [Description("Reverse acceleration (m/s²).")]
-    public static float ReverseAcceleration = 1.5f;
+    [Description("Default reverse acceleration, bikes / scooters (m/s²).")]
+    public static float DefaultBikeReverseAcceleration = 1.5f, DefaultScooterReverseAcceleration = 1.5f;
 
     [Description("How much slopes speed you up / slow you down (1 = full gravity along the slope).")]
     public static float SlopeGravity = 0.6f;
@@ -138,6 +146,12 @@ internal static class RideSettings
 
     [Description("Rider raised above the ground (m): on the saddle / on the deck.")]
     public static float RiderHeightBike = 0.25f, RiderHeightScooter = 0.12f;
+
+    [Description("Passenger seat: distance behind the rider (m), bikes / scooters.")]
+    public static float PassengerBackBike = 0.5f, PassengerBackScooter = 0.4f;
+
+    [Description("Passenger raised this much more than the rider (m).")]
+    public static float PassengerExtraHeight = 0.05f;
 
     [Description("Distance to your side where it's left when you get off (m).")]
     public static float DismountSideOffset = 0.9f;
